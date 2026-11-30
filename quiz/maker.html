@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>단어 읽기 만들기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+    * { box-sizing:border-box; }
+    body { margin:0; background:#fff6ea; font-family:'Noto Sans KR', sans-serif; color:#333; }
+    .wrap { max-width:760px; margin:0 auto; padding:28px 16px 60px; }
+    h1 { font-size:26px; margin:0 0 6px; }
+    p.sub { margin:0 0 20px; color:#6b5a4a; line-height:1.6; }
+    label { font-weight:700; display:block; margin:18px 0 8px; }
+    textarea { width:100%; height:240px; font-size:20px; padding:14px; border:2px solid #e3cdb3; border-radius:14px;
+               font-family:'Noto Sans KR', sans-serif; line-height:1.6; background:#fff; }
+    .hint { font-size:14px; color:#8a7766; margin-top:6px; line-height:1.6; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    button { border:none; cursor:pointer; font:inherit; font-weight:700; padding:12px 20px; border-radius:12px; }
+    .primary { background:#ff7a59; color:#fff; }
+    .ghost { background:#fff; border:2px solid #e3cdb3; color:#5b4636; }
+    .out { width:100%; height:110px; font-size:14px; padding:12px; border:2px solid #e3cdb3; border-radius:12px;
+           font-family:Consolas, monospace; background:#fff; }
+    .msg { font-weight:700; color:#2f8f4e; min-height:1.4em; margin-top:8px; }
+    .err { color:#d9483a; }
+    .preview { margin-top:14px; width:100%; aspect-ratio:16/9; border:2px solid #e3cdb3; border-radius:12px; background:#fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <h1>단어 읽기 · 단어 직접 넣기</h1>
+    <p class="sub">넣고 싶은 단어를 한 줄에 하나씩 쓰고 <b>코드 만들기</b>를 누르세요. 만들어진 코드를 Genially에 붙여 넣으면 학생 모두에게 이 단어들이 나옵니다.</p>
+
+    <label for="input">단어 목록 (한 줄에 하나: <code>단어 = 뜻</code>)</label>
+    <textarea id="input" placeholder="いぬ = 개&#10;ねこ = 고양이&#10;さくら = 벚꽃&#10;すし = 초밥"></textarea>
+    <div class="hint">· 뜻은 없어도 됩니다. 뜻을 안 쓰면 &lsquo;뜻 보기&rsquo; 버튼이 숨겨집니다.<br>· <code>=</code> 대신 <code>:</code>나 탭을 써도 됩니다.</div>
+
+    <div class="row">
+        <button class="primary" id="make" type="button">코드 만들기</button>
+        <button class="ghost" id="sample" type="button">예시 넣기</button>
+    </div>
+    <div class="msg" id="msg"></div>
+
+    <label for="code">Genially에 붙여 넣을 코드</label>
+    <textarea class="out" id="code" readonly></textarea>
+    <div class="row"><button class="ghost" id="copy" type="button">코드 복사</button></div>
+
+    <label>미리보기</label>
+    <iframe class="preview" id="preview" title="미리보기"></iframe>
+</div>
+<script>
+(function () {
+    var BASE = new URL('word.html', location.href).href;
+    function parse(text) {
+        return text.split(/\r?\n/).map(function (line) {
+            line = line.trim(); if (!line) return null;
+            var m = line.split(/\s*(?:=|:|\t)\s*/);
+            var w = (m[0] || '').replace(/[,:]/g, '').trim();
+            var mean = m.slice(1).join(' ').replace(/[,:]/g, ' ').trim();
+            return w ? w + (mean ? ':' + mean : '') : null;
+        }).filter(Boolean);
+    }
+    document.getElementById('sample').onclick = function () {
+        document.getElementById('input').value = 'いぬ = 개\nねこ = 고양이\nさくら = 벚꽃\nすし = 초밥\nやま = 산';
+    };
+    document.getElementById('make').onclick = function () {
+        var items = parse(document.getElementById('input').value);
+        var msg = document.getElementById('msg');
+        if (!items.length) { msg.textContent = '단어를 한 개 이상 넣어 주세요.'; msg.className = 'msg err'; return; }
+        var url = BASE + '?words=' + encodeURIComponent(items.join(','));
+        document.getElementById('code').value =
+            '<iframe src="' + url + '" width="100%" height="900" frameborder="0" allow="autoplay" allowfullscreen></iframe>';
+        document.getElementById('preview').src = url;
+        msg.textContent = '단어 ' + items.length + '개로 코드를 만들었습니다. 아래 미리보기로 확인해 보세요.'; msg.className = 'msg';
+    };
+    document.getElementById('copy').onclick = function () {
+        var c = document.getElementById('code'); if (!c.value) return;
+        c.select();
+        var done = function () { var m = document.getElementById('msg'); m.textContent = '코드를 복사했습니다. Genially에 붙여 넣으세요.'; m.className = 'msg'; };
+        if (navigator.clipboard) navigator.clipboard.writeText(c.value).then(done, function () { document.execCommand('copy'); done(); });
+        else { document.execCommand('copy'); done(); }
+    };
+})();
+</script>
+</body>
+</html>

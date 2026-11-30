@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>히라가나 단어 읽기</title>
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html, body { width:100%; height:100%; overflow:hidden; }
+    body { background:#fff6ea; font-family:'Noto Sans KR', sans-serif; color:#333; }
+    .stage { position:absolute; left:0; top:0; width:1280px; height:720px; transform-origin:0 0;
+             display:flex; flex-direction:column; align-items:center; padding:40px 60px 70px; }
+    .badge { background:#ff7a59; color:#fff; font-weight:900; font-size:30px; padding:10px 34px; border-radius:40px;
+             box-shadow:0 5px 0 #d9583a; letter-spacing:1px; }
+    .guide { margin-top:22px; font-size:30px; font-weight:700; color:#5b4636; }
+    .card { margin-top:26px; width:820px; height:300px; background:#fff; border-radius:36px;
+            box-shadow:0 10px 0 #f0d9bf, 0 18px 40px rgba(0,0,0,0.10); display:flex; flex-direction:column;
+            align-items:center; justify-content:center; position:relative; }
+    .word { font-family:'Klee One', cursive; font-size:150px; line-height:1.1; color:#2b2b2b; letter-spacing:12px; white-space:nowrap; }
+    .card.pop .word { animation:pop .45s cubic-bezier(.2,1.6,.4,1); }
+    @keyframes pop { 0%{transform:scale(.6);opacity:0} 100%{transform:scale(1);opacity:1} }
+    .meaning { position:absolute; bottom:24px; font-size:38px; font-weight:900; color:#ff7a59; opacity:0;
+               transform:translateY(10px); transition:opacity .25s, transform .25s; }
+    .meaning.show { opacity:1; transform:none; }
+    .btns { margin-top:38px; display:flex; gap:26px; }
+    .btn { border:none; cursor:pointer; font-family:inherit; font-weight:900; font-size:30px; padding:18px 38px;
+           border-radius:22px; display:flex; align-items:center; gap:12px; transition:transform .12s; }
+    .btn:active { transform:scale(.95); }
+    .b-mean { background:#ffd84d; color:#5b4300; box-shadow:0 6px 0 #d9b21f; }
+    .b-listen { background:#59b7ff; color:#fff; box-shadow:0 6px 0 #2f8fd9; }
+    .b-next { background:#fff; color:#5b4636; box-shadow:0 6px 0 #e3cdb3; border:3px solid #e3cdb3; }
+    .b-listen.playing { animation:pulse .6s ease infinite alternate; }
+    @keyframes pulse { to { transform:scale(1.06); } }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+    <div class="badge">단어 읽기</div>
+    <div class="guide">먼저 소리 내어 읽어 보세요!</div>
+    <div class="card" id="card">
+        <div class="word" id="word"></div>
+        <div class="meaning" id="meaning"></div>
+    </div>
+    <div class="btns">
+        <button class="btn b-mean" id="bMean" type="button">💡 뜻 보기</button>
+        <button class="btn b-listen" id="bListen" type="button">🔊 정답 듣기</button>
+        <button class="btn b-next" id="bNext" type="button">↻ 다른 단어</button>
+    </div>
+</div>
+
+<script>
+// 기본 단어: 2022 개정 교육과정 어휘 중 기본 히라가나로만 된 단어 (장음 표기·한 글자 단어 제외)
+const DEFAULT_WORDS = [{"w": "あいて", "m": "상대방"}, {"w": "あお", "m": "파란색(파랑)"}, {"w": "あか", "m": "빨간색(빨강)"}, {"w": "あかるさ", "m": "밝음/밝기"}, {"w": "あき", "m": "가을"}, {"w": "あし", "m": "발/다리"}, {"w": "あした", "m": "내일"}, {"w": "あす", "m": "내일"}, {"w": "あたま", "m": "머리"}, {"w": "あに", "m": "오빠/형"}, {"w": "あね", "m": "언니/누나"}, {"w": "あめ", "m": "비"}, {"w": "あんない", "m": "안내"}, {"w": "いす", "m": "의자"}, {"w": "いち", "m": "1 (いち)"}, {"w": "いぬ", "m": "개"}, {"w": "いのち", "m": "목숨/생명"}, {"w": "いみ", "m": "의미"}, {"w": "いろ", "m": "색"}, {"w": "ううん", "m": "아니(부정)"}, {"w": "うえ", "m": "위"}, {"w": "うけつけ", "m": "접수처"}, {"w": "うしろ", "m": "뒤"}, {"w": "うた", "m": "노래"}, {"w": "うみ", "m": "바다"}, {"w": "うれしさ", "m": "기쁨(기쁜 정도)"}, {"w": "うんてん", "m": "운전"}, {"w": "えき", "m": "역"}, {"w": "えま", "m": "에마"}, {"w": "おおきさ", "m": "크기"}, {"w": "おおく", "m": "많이/대부분"}, {"w": "おおさか", "m": "오사카"}, {"w": "おかあさん", "m": "어머니"}, {"w": "おかし", "m": "과자"}, {"w": "おきなわ", "m": "오키나와"}, {"w": "おくさん", "m": "아내분/사모님"}, {"w": "おと", "m": "소리"}, {"w": "おとこ", "m": "남자"}, {"w": "おとな", "m": "어른"}, {"w": "おなか", "m": "배(복부)"}, {"w": "おにいさん", "m": "오빠/형"}, {"w": "おねえさん", "m": "언니/누나"}, {"w": "おもしろさ", "m": "재미/흥미로움"}, {"w": "おわり", "m": "끝/마무리"}, {"w": "おんせん", "m": "온천"}, {"w": "おんな", "m": "여자"}, {"w": "かい", "m": "모임/회"}, {"w": "かいもの", "m": "쇼핑"}, {"w": "かいわ", "m": "회화"}, {"w": "かえり", "m": "귀가/돌아옴"}, {"w": "かきかた", "m": "쓰는 법"}, {"w": "かたかな", "m": "가타카나"}, {"w": "かたち", "m": "모양/형태"}, {"w": "かなしさ", "m": "슬픔(슬픈 정도)"}, {"w": "かなしみ", "m": "슬픔(슬퍼함)"}, {"w": "かみ", "m": "종이 / 머리카락"}, {"w": "かもく", "m": "과목"}, {"w": "かわ", "m": "강"}, {"w": "きいろ", "m": "노란색"}, {"w": "きせつ", "m": "계절"}, {"w": "きた", "m": "북쪽"}, {"w": "きもち", "m": "기분/마음"}, {"w": "きもの", "m": "기모노/일본 전통 의상"}, {"w": "くすり", "m": "약"}, {"w": "くち", "m": "입"}, {"w": "くつ", "m": "신발"}, {"w": "くに", "m": "나라"}, {"w": "くるま", "m": "자동차"}, {"w": "くろ", "m": "검은색(검정)"}, {"w": "けさ", "m": "오늘 아침"}, {"w": "けしき", "m": "경치"}, {"w": "こえ", "m": "목소리"}, {"w": "こころ", "m": "마음"}, {"w": "こたえ", "m": "답/정답"}, {"w": "こと", "m": "일/것"}, {"w": "ことし", "m": "올해"}, {"w": "さいきん", "m": "최근"}, {"w": "さいふ", "m": "지갑"}, {"w": "さかな", "m": "생선/물고기"}, {"w": "さくら", "m": "벚꽃"}, {"w": "さら", "m": "접시"}, {"w": "さん", "m": "3 (さん)"}, {"w": "しあい", "m": "시합/경기"}, {"w": "しあわせ", "m": "행복"}, {"w": "しお", "m": "소금"}, {"w": "しき", "m": "식/행사"}, {"w": "しけん", "m": "시험"}, {"w": "しこく", "m": "시코쿠"}, {"w": "した", "m": "아래"}, {"w": "しち", "m": "7 (しち/なな)"}, {"w": "しつもん", "m": "질문"}, {"w": "しらせ", "m": "알림/소식"}, {"w": "しろ", "m": "하얀색(하양)"}, {"w": "しんせつ", "m": "친절"}, {"w": "しんねん", "m": "신년"}, {"w": "すてき", "m": "멋짐/근사함"}, {"w": "せかい", "m": "세계"}, {"w": "せき", "m": "자리/좌석"}, {"w": "せわ", "m": "돌봄/신세"}, {"w": "せんたく", "m": "세탁"}, {"w": "そと", "m": "밖/외부"}, {"w": "そら", "m": "하늘"}, {"w": "たいいく", "m": "체육(과목)"}, {"w": "たいかい", "m": "대회"}, {"w": "たいふう", "m": "태풍"}, {"w": "たかさ", "m": "높이"}, {"w": "たてもの", "m": "건물"}, {"w": "たのしさ", "m": "즐거움(즐거운 정도)"}, {"w": "たのしみ", "m": "즐거움/기대"}, {"w": "ちいき", "m": "지역"}, {"w": "ちかく", "m": "근처/가까운 곳"}, {"w": "ちかてつ", "m": "지하철"}, {"w": "ちかてつのえき", "m": "지하철역"}, {"w": "ちこく", "m": "지각"}, {"w": "ちち", "m": "아버지"}, {"w": "つかれ", "m": "피로/피곤함"}, {"w": "つき", "m": "달/월"}, {"w": "つくえ", "m": "책상"}, {"w": "てら", "m": "절/사찰"}, {"w": "てん", "m": "점수"}, {"w": "てんいん", "m": "점원"}, {"w": "てんき", "m": "날씨"}, {"w": "とおり", "m": "길/대로"}, {"w": "とき", "m": "때/시간"}, {"w": "ところ", "m": "장소/곳"}, {"w": "とし", "m": "나이/해"}, {"w": "となり", "m": "이웃/옆"}, {"w": "とり", "m": "새"}, {"w": "なか", "m": "안/중/사이"}, {"w": "なつ", "m": "여름"}, {"w": "なまえ", "m": "이름"}, {"w": "におい", "m": "냄새"}, {"w": "にく", "m": "고기"}, {"w": "にし", "m": "서쪽"}, {"w": "にもつ", "m": "짐"}, {"w": "にわ", "m": "정원"}, {"w": "にんき", "m": "인기"}, {"w": "ねこ", "m": "고양이"}, {"w": "ねつ", "m": "열"}, {"w": "のみもの", "m": "음료/마실 것"}, {"w": "のりかえ", "m": "환승/갈아타기"}, {"w": "のりもの", "m": "탈것"}, {"w": "はこ", "m": "상자"}, {"w": "はし", "m": "젓가락 / 다리(교량)"}, {"w": "はち", "m": "8 (はち)"}, {"w": "はな", "m": "꽃 / 코"}, {"w": "はなし", "m": "이야기/말"}, {"w": "はなみ", "m": "꽃구경"}, {"w": "はは", "m": "어머니"}, {"w": "はやさ", "m": "빠르기/속도"}, {"w": "はる", "m": "봄"}, {"w": "はれ", "m": "맑음"}, {"w": "ひと", "m": "사람"}, {"w": "ひま", "m": "한가함/여유"}, {"w": "ひる", "m": "낮"}, {"w": "ひるやすみ", "m": "점심 시간"}, {"w": "ひろしま", "m": "히로시마"}, {"w": "ふく", "m": "옷"}, {"w": "ふくおか", "m": "후쿠오카"}, {"w": "ふくしま", "m": "후쿠시마"}, {"w": "ふくろ", "m": "봉투/주머니"}, {"w": "ふね", "m": "배(선박)"}, {"w": "ふゆ", "m": "겨울"}, {"w": "ふろ", "m": "욕조/목욕"}, {"w": "へや", "m": "방"}, {"w": "ほか", "m": "다른 것/그 외"}, {"w": "ほん", "m": "책"}, {"w": "まち", "m": "도시/거리"}, {"w": "まつり", "m": "축제"}, {"w": "まねきねこ", "m": "마네키네코"}, {"w": "みせ", "m": "가게"}, {"w": "みち", "m": "길"}, {"w": "みなみ", "m": "남쪽"}, {"w": "みまい", "m": "문병/문안"}, {"w": "みみ", "m": "귀"}, {"w": "むかし", "m": "옛날"}, {"w": "むすこ", "m": "아들"}, {"w": "むすめ", "m": "딸"}, {"w": "むり", "m": "무리/억지"}, {"w": "もしもし", "m": "여보세요"}, {"w": "もちもの", "m": "소지품/지참물"}, {"w": "もの", "m": "물건"}, {"w": "やくそく", "m": "약속"}, {"w": "やさい", "m": "채소"}, {"w": "やさしさ", "m": "상냥함/친절함"}, {"w": "やすみ", "m": "휴일/쉬는 시간"}, {"w": "やま", "m": "산"}, {"w": "ゆき", "m": "눈(날씨)"}, {"w": "ゆめ", "m": "꿈"}, {"w": "よみかた", "m": "읽는 법"}, {"w": "よやく", "m": "예약"}, {"w": "よる", "m": "밤"}, {"w": "らいねん", "m": "내년"}, {"w": "りゆう", "m": "이유"}, {"w": "るす", "m": "집 비움/부재"}, {"w": "れきし", "m": "역사"}, {"w": "れんらく", "m": "연락"}, {"w": "ろく", "m": "6 (ろく)"}, {"w": "わすれもの", "m": "분실물"}];
+// 교사가 넣은 단어: 주소의 ?words=いぬ:개,ねこ:고양이 (단어 만들기 페이지에서 생성)
+function teacherWords() {
+    try {
+        var p = new URLSearchParams(location.search).get('words');
+        if (!p) return null;
+        var list = p.split(',').map(function (s) {
+            var k = s.indexOf(':');
+            var w = (k < 0 ? s : s.slice(0, k)).trim(), m = (k < 0 ? '' : s.slice(k + 1)).trim();
+            return w ? { w: w, m: m } : null;
+        }).filter(Boolean);
+        return list.length ? list : null;
+    } catch (e) { return null; }
+}
+const WORDS = teacherWords() || DEFAULT_WORDS;
+const audioMap = {
+            'あ': '../audio/01_a.mp3', 'い': '../audio/02_i.mp3',
+            'う': '../audio/03_u.mp3', 'え': '../audio/04_e.mp3',
+            'お': '../audio/05_0.mp3', 'か': '../audio/06_ka.mp3',
+            'き': '../audio/07_ki.mp3', 'く': '../audio/08_ku.mp3',
+            'け': '../audio/09_ke.mp3', 'こ': '../audio/10_ko.mp3',
+            'さ': '../audio/11_sa.mp3', 'し': '../audio/12_shi.mp3',
+            'す': '../audio/13_su.mp3', 'せ': '../audio/14_se.mp3',
+            'そ': '../audio/15_so.mp3', 'た': '../audio/16_ta.mp3',
+            'ち': '../audio/17_chi.mp3', 'つ': '../audio/18_tsu.mp3',
+            'て': '../audio/19_te.mp3', 'と': '../audio/20_to.mp3',
+            'な': '../audio/21_na.mp3', 'に': '../audio/22_ni.mp3',
+            'ぬ': '../audio/23_nu.mp3', 'ね': '../audio/24_ne.mp3',
+            'の': '../audio/25_no.mp3', 'は': '../audio/26_ha.mp3',
+            'ひ': '../audio/27_hi.mp3', 'ふ': '../audio/28_fu.mp3',
+            'へ': '../audio/29_he.mp3', 'ほ': '../audio/30_ho.mp3',
+            'ま': '../audio/31_ma.mp3', 'み': '../audio/32_mi.mp3',
+            'む': '../audio/33_mu.mp3', 'め': '../audio/34_me.mp3',
+            'も': '../audio/35_mo.mp3', 'や': '../audio/36_ya.mp3',
+            'ゆ': '../audio/37_yu.mp3', 'よ': '../audio/38_yo.mp3',
+            'ら': '../audio/39_ra.mp3', 'り': '../audio/40_ri.mp3',
+            'る': '../audio/41_ru.mp3', 'れ': '../audio/42_re.mp3',
+            'ろ': '../audio/43_ro.mp3', 'わ': '../audio/44_wa.mp3',
+            'を': '../audio/45_wo.mp3', 'ん': '../audio/46_n.mp3'
+        };
+function playHiraganaAudio(ch) {}
+</script>
+<!-- [fast-audio] 페이지가 열릴 때 소리를 미리 메모리에 올려 두고, 누르는 즉시 재생 -->
+<script>
+(function () {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var ctx = AC ? new AC() : null;
+    var buffers = {}, fallback = {}, current = null;
+    var map = (typeof audioMap !== 'undefined') ? audioMap : {};
+    Object.keys(map).forEach(function (ch) {
+        var url = map[ch];
+        var el = new Audio(url); el.preload = 'auto'; try { el.load(); } catch (e) {}
+        fallback[ch] = el;
+        if (ctx && window.fetch) {
+            fetch(url).then(function (r) { return r.arrayBuffer(); })
+                .then(function (ab) { return new Promise(function (ok, ng) { ctx.decodeAudioData(ab, ok, ng); }); })
+                .then(function (buf) { buffers[ch] = buf; })
+                .catch(function () {});
+        }
+    });
+    function unlock() { if (ctx && ctx.state === 'suspended') ctx.resume(); }
+    ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(function (ev) {
+        document.addEventListener(ev, unlock, { capture: true, passive: true });
+    });
+    window.playHiraganaAudio = function (ch) {
+        if (current) { try { current.stop ? current.stop() : (current.pause(), current.currentTime = 0); } catch (e) {} current = null; }
+        if (ctx && buffers[ch]) {
+            unlock();
+            var src = ctx.createBufferSource();
+            src.buffer = buffers[ch]; src.connect(ctx.destination); src.start(0);
+            current = src; return;
+        }
+        var el = fallback[ch];
+        if (el) { try { el.currentTime = 0; } catch (e) {} el.play().catch(function () {}); current = el; }
+    };
+})();
+</script>
+<script>
+(function () {
+    // 한 바퀴 다 돌 때까지 같은 단어가 다시 나오지 않음
+    var deck = [], cur = null;
+    function draw() {
+        if (!deck.length) {
+            deck = WORDS.slice();
+            for (var i = deck.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
+        }
+        cur = deck.pop();
+        stopSpeak();
+        var card = document.getElementById('card'), wEl = document.getElementById('word');
+        wEl.textContent = cur.w;
+        wEl.style.fontSize = (cur.w.length >= 6 ? 90 : cur.w.length >= 5 ? 110 : 150) + 'px';
+        var m = document.getElementById('meaning'); m.textContent = cur.m || ''; m.classList.remove('show');
+        document.getElementById('bMean').style.display = cur.m ? '' : 'none';
+        card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+    }
+
+    // 정답 듣기: 브라우저 일본어 음성 → 없으면 글자 소리를 이어서 재생
+    var jaVoice = null;
+    function pickVoice() {
+        if (!window.speechSynthesis) return;
+        var vs = speechSynthesis.getVoices().filter(function (v) { return /^ja/i.test(v.lang); });
+        jaVoice = vs.find(function (v) { return /Google|Microsoft|Kyoko|Otoya|Nanami/i.test(v.name); }) || vs[0] || null;
+    }
+    if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+    var timers = [];
+    function stopSpeak() {
+        if (window.speechSynthesis) speechSynthesis.cancel();
+        timers.forEach(clearTimeout); timers = [];
+        document.getElementById('bListen').classList.remove('playing');
+    }
+    function speak() {
+        stopSpeak();
+        var btn = document.getElementById('bListen'); btn.classList.add('playing');
+        if (jaVoice) {
+            var u = new SpeechSynthesisUtterance(cur.w);
+            u.voice = jaVoice; u.lang = 'ja-JP'; u.rate = 0.8;
+            u.onend = u.onerror = function () { btn.classList.remove('playing'); };
+            speechSynthesis.speak(u);
+        } else {
+            cur.w.split('').forEach(function (ch, i) {
+                timers.push(setTimeout(function () { playHiraganaAudio(ch); }, i * 450));
+            });
+            timers.push(setTimeout(function () { btn.classList.remove('playing'); }, cur.w.length * 450 + 300));
+        }
+    }
+
+    document.getElementById('bMean').addEventListener('click', function () { document.getElementById('meaning').classList.add('show'); });
+    document.getElementById('bListen').addEventListener('click', speak);
+    document.getElementById('bNext').addEventListener('click', draw);
+    draw();
+
+    // 화면 맞춤 (1280x720 기준, 비율 그대로)
+    function fit() {
+        var st = document.getElementById('stage');
+        var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+        var x = (window.innerWidth - 1280 * s) / 2, y = (window.innerHeight - 720 * s) / 2;
+        st.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+    }
+    window.addEventListener('resize', fit); fit();
+})();
+</script>
+<!-- [fullscreen] 오른쪽 아래 크게 보기 버튼 (Genially 스타일 대각선 화살표) (전체 화면이 막혀 있으면 새 탭으로 열기) -->
+<style>
+    .fs-btn { position:fixed; right:12px; bottom:12px; z-index:10001; width:40px; height:40px; border:none; border-radius:50%;
+              background:rgba(90,90,90,0.75); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center;
+              box-shadow:0 2px 6px rgba(0,0,0,0.3); transition:background 0.2s, transform 0.2s; }
+    .fs-btn:hover { background:rgba(60,60,60,0.9); transform:scale(1.08); }
+    .fs-btn svg { width:20px; height:20px; }
+</style>
+<button class="fs-btn" id="fsBtn" type="button" title="크게 보기" aria-label="크게 보기"></button>
+<script>
+(function () {
+    var btn = document.getElementById('fsBtn');
+    var ICON_EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>';
+    var ICON_SHRINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11h-6V5M13 11l7-7M5 13h6v6M11 13l-7 7"/></svg>';
+    var root = document.documentElement;
+    function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+    function update() {
+        var full = isFull();
+        btn.innerHTML = full ? ICON_SHRINK : ICON_EXPAND;
+        btn.title = full ? '원래 크기로' : '크게 보기';
+        btn.setAttribute('aria-label', btn.title);
+    }
+    function openNewTab() { window.open(location.href, '_blank'); }
+    btn.addEventListener('click', function () {
+        if (isFull()) {
+            (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+            return;
+        }
+        var req = root.requestFullscreen || root.webkitRequestFullscreen;
+        var enabled = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+        if (!req || !enabled) { openNewTab(); return; }
+        try {
+            var p = req.call(root);
+            if (p && p.catch) p.catch(openNewTab);
+        } catch (e) { openNewTab(); }
+    });
+    document.addEventListener('fullscreenchange', update);
+    document.addEventListener('webkitfullscreenchange', update);
+    update();
+})();
+</script>
+
+
+</body>
+</html>
