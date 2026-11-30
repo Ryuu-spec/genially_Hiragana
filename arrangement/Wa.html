@@ -40,6 +40,7 @@
         @keyframes firework-explode { 0%{transform:translate(0,0);opacity:1} 100%{transform:translate(var(--tx),var(--ty));opacity:0} }
 
         .option-char[data-char='ら']{color:#FFB300} .option-char[data-char='り']{color:#E91E63} .option-char[data-char='る']{color:#00BCD4} .option-char[data-char='れ']{color:#FF6F00} .option-char[data-char='ろ']{color:#4CAF50} .option-char[data-char='わ']{color:#9C27B0} .option-char[data-char='を']{color:#2196F3}
+        .option-char[data-char='ん']{color:#5b9bd5}
     </style>
 </head>
 <body>
@@ -49,6 +50,7 @@
             <div class="row-buttons">
                 <div class="row-label" style="background:linear-gradient(135deg,#f44336,#d32f2f)">Ra행</div>
                 <div class="row-label" style="background:linear-gradient(135deg,#795548,#5d4037)">Wa행</div>
+                <div class="row-label" style="background:linear-gradient(135deg,#5b9bd5,#3a78b5)">N</div>
             </div>
             <div class="rows-section">
                 <div class="answer-row">
@@ -65,6 +67,13 @@
                     <div class="answer-slot empty-spacer"></div>
                     <div class="answer-slot" data-row="wa" data-index="1" style="border-bottom:3px solid #795548;color:#795548"></div>
                 </div>
+                <div class="answer-row">
+                    <div class="answer-slot" data-row="n" data-index="0" style="border-bottom:3px solid #3a78b5;color:#3a78b5"></div>
+                    <div class="answer-slot empty-spacer"></div>
+                    <div class="answer-slot empty-spacer"></div>
+                    <div class="answer-slot empty-spacer"></div>
+                    <div class="answer-slot empty-spacer"></div>
+                </div>
             </div>
             <div class="right-section">
                 <div class="panel-wrapper">
@@ -77,6 +86,7 @@
                             <div class="option-char" draggable="true" data-char="ろ" data-row="ra">ろ</div>
                             <div class="option-char" draggable="true" data-char="わ" data-row="wa">わ</div>
                             <div class="option-char" draggable="true" data-char="を" data-row="wa">を</div>
+                            <div class="option-char" draggable="true" data-char="ん" data-row="n">ん</div>
                         </div>
                     </div>
                 </div>
@@ -88,8 +98,8 @@
     </div>
     <div class="fireworks-container" id="fireworksContainer"></div>
     <script>
-        const correctOrder = {'ra':['ら','り','る','れ','ろ'],'wa':['わ','を']};
-        var currentAnswers = {'ra':['','','','',''],'wa':['','']};
+        const correctOrder = {'ra':['ら','り','る','れ','ろ'],'wa':['わ','を'],'n':['ん']};
+        var currentAnswers = {'ra':['','','','',''],'wa':['',''],'n':['']};
 
         const audioMap = {
             'あ': '../audio/01_a.mp3', 'い': '../audio/02_i.mp3',
@@ -270,7 +280,7 @@
         window.onload = function() { shuffleChars(); initDragAndDrop(); };
 
         function resetGame() {
-            currentAnswers = {'ra':['','','','',''],'wa':['','']};
+            currentAnswers = {'ra':['','','','',''],'wa':['',''],'n':['']};
             document.querySelectorAll('.answer-slot').forEach(s => { s.textContent=''; s.classList.remove('filled','correct','drag-over','wrong'); });
             document.querySelectorAll('.option-char').forEach(c => c.classList.remove('placed','dragging','wrong-bounce'));
             document.getElementById('fireworksContainer').classList.remove('active');
