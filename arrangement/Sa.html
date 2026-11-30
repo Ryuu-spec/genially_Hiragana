@@ -273,8 +273,9 @@
 <style>
     html, body { height:100%; overflow:hidden !important; }
     body { padding:0 !important; min-height:0 !important; display:block !important; }
-    .container { position:absolute; left:0; top:0; width:1300px; max-width:none; padding:20px 40px 40px; transform-origin:0 0; flex:none; }
+    .container { position:absolute; left:0; top:0; width:1240px; max-width:none; padding:20px 50px 80px; transform-origin:0 0; flex:none; }
     .game-wrapper { margin-top:0 !important; }  /* 제목과 배열판 사이 간격 확보 */
+    h1 { margin-bottom:110px !important; }
     /* 오른쪽 문자판을 왼쪽 배열칸과 위아래 라인 맞춤 (다시 시작 버튼은 정렬 계산에서 제외) */
     .game-wrapper { align-items:stretch !important; }
     .right-section { position:relative; align-self:stretch; justify-content:center; }
@@ -284,7 +285,7 @@
 </style>
 <script>
 (function () {
-    var DESIGN_W = 1300;
+    var DESIGN_W = 1240;
     function fit() {
         var c = document.querySelector('.container');
         if (!c) return;
