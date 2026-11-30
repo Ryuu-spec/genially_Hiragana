@@ -217,7 +217,7 @@
 <body>
     <div class="game-container" id="gameContainer">
         <div class="header">
-            <h1 class="title">Hiragana line <span>Wa & N</span></h1>
+            <h1 class="title">Hiragana line <span>Wa</span></h1>
             <div style="display: flex; align-items: center;">
                 <div class="timer" id="timer">00:00</div>
                 <button class="restart-button" id="restartBtn" onclick="restartGame()">↻</button>
@@ -228,12 +228,10 @@
 
     <script>
         const cardsTemplate = [
-            { type: 'romaji', value: 'n', pair: 'ん' },
             { type: 'romaji', value: 'wa', pair: 'わ' },
             { type: 'romaji', value: 'wo', pair: 'を' },
             { type: 'hiragana', value: 'わ', pair: 'wa', color: '#f5a623' },
-            { type: 'hiragana', value: 'を', pair: 'wo', color: '#50c878' },
-            { type: 'hiragana', value: 'ん', pair: 'n', color: '#5b9bd5' }
+            { type: 'hiragana', value: 'を', pair: 'wo', color: '#50c878' }
         ];
 
         const audioMap = {
@@ -366,8 +364,8 @@
             gameBoard.innerHTML = '';
             const shuffledCards = shuffleArray(cardsTemplate);
             const positions = [
-                { active: false }, { active: true }, { active: true }, { active: true }, { active: false },
-                { active: false }, { active: true }, { active: true }, { active: true }, { active: false }
+                { active: true }, { active: true },
+                { active: true }, { active: true }
             ];
             let cardIndex = 0;
             positions.forEach((pos) => {
@@ -432,7 +430,7 @@
                 matchedPairs++;
                 selectedCards = [];
                 isChecking = false;
-                if (matchedPairs === 3) endGame();
+                if (matchedPairs === 2) endGame();
             } else {
                 playIncorrectSound();
                 card1.classList.add('wrong');
@@ -505,7 +503,7 @@
                       padding:24px 40px 64px; transform-origin:0 0; }
     @keyframes confetti-fall { to { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
     /* 카드 크기 고정: 오른쪽 아래 크게 보기 버튼과 겹치지 않게, 로마자가 카드 안에 들어가게 */
-    .game-board { grid-template-columns:repeat(5, 170px) !important; justify-content:center; gap:26px !important; padding:0 !important; }
+    .game-board { grid-template-columns:repeat(2, 170px) !important; justify-content:center; gap:26px !important; padding:0 !important; }
     .card.hiragana { font-size:110px !important; }
     .card.romaji { font-size:88px !important; }
 </style>
