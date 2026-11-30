@@ -397,9 +397,8 @@
             }
             if (selectedCards.length >= 2) return;
 
-            if (card.classList.contains('hiragana')) {
-                playHiraganaAudio(card.dataset.value);
-            }
+            // 히라가나 카드는 자기 소리, 로마자 카드는 짝이 되는 히라가나 소리
+            playHiraganaAudio(card.classList.contains('hiragana') ? card.dataset.value : card.dataset.pair);
 
             card.classList.add('selected');
             selectedCards.push(card);
