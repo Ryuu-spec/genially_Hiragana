@@ -379,11 +379,6 @@
     .container { position:absolute; left:0; top:0; max-width:none !important; max-height:none !important;
                  border-radius:0 !important; box-shadow:none !important; transform-origin:0 0; }
     @keyframes confetti-fall { to { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
-    /* 크게 보기 버튼: 제목줄 왼쪽 빈자리로 이동 */
-    .header .fs-btn { position:absolute !important; left:16px; top:50%; right:auto !important; bottom:auto !important;
-                      transform:translateY(-50%); width:34px; height:34px; background:#2d5a5a; box-shadow:none; }
-    .header .fs-btn:hover { background:#1f4444; transform:translateY(-50%) scale(1.08); }
-    .header .fs-btn svg { width:18px; height:18px; }
 </style>
 <script>
 (function () {
@@ -396,6 +391,9 @@
         c.style.width = (iw / s) + 'px';
         c.style.height = (ih / s) + 'px';
         c.style.transform = 'scale(' + s + ')';
+        /* 오른쪽 아래 크게 보기 버튼(실제 화면 약 60px) 자리만큼 오른쪽 글자판 아래를 비움 */
+        var rp = document.querySelector('.right-panel');
+        if (rp) rp.style.paddingBottom = (60 / s) + 'px';
     }
     window.addEventListener('resize', fit);
     window.addEventListener('load', fit);
@@ -559,8 +557,5 @@ function flyBack(charEl, slotEl) {
 })();
 </script>
 
-<script>
-(function () { var b = document.getElementById('fsBtn'), h = document.querySelector('.header'); if (b && h) h.appendChild(b); })();
-</script>
 </body>
 </html>
