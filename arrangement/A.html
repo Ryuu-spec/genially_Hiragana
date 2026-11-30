@@ -296,5 +296,47 @@
 })();
 </script>
 
+<!-- [fullscreen] 오른쪽 위 크게 보기 버튼 (전체 화면이 막혀 있으면 새 탭으로 열기) -->
+<style>
+    .fs-btn { position:fixed; top:10px; right:10px; z-index:10001; width:40px; height:40px; border:none; border-radius:10px;
+              background:rgba(255,255,255,0.12); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center;
+              transition:background 0.2s; }
+    .fs-btn:hover { background:rgba(255,255,255,0.25); }
+    .fs-btn svg { width:22px; height:22px; }
+</style>
+<button class="fs-btn" id="fsBtn" type="button" title="크게 보기" aria-label="크게 보기"></button>
+<script>
+(function () {
+    var btn = document.getElementById('fsBtn');
+    var ICON_EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+    var ICON_SHRINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+    var root = document.documentElement;
+    function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+    function update() {
+        var full = isFull();
+        btn.innerHTML = full ? ICON_SHRINK : ICON_EXPAND;
+        btn.title = full ? '원래 크기로' : '크게 보기';
+        btn.setAttribute('aria-label', btn.title);
+    }
+    function openNewTab() { window.open(location.href, '_blank'); }
+    btn.addEventListener('click', function () {
+        if (isFull()) {
+            (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+            return;
+        }
+        var req = root.requestFullscreen || root.webkitRequestFullscreen;
+        var enabled = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+        if (!req || !enabled) { openNewTab(); return; }
+        try {
+            var p = req.call(root);
+            if (p && p.catch) p.catch(openNewTab);
+        } catch (e) { openNewTab(); }
+    });
+    document.addEventListener('fullscreenchange', update);
+    document.addEventListener('webkitfullscreenchange', update);
+    update();
+})();
+</script>
+
 </body>
 </html>
