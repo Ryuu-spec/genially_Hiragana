@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>[미리보기] 히라가나 배열하기 - あ/か행</title>
+    <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&display=swap" rel="stylesheet">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:#0a0e27; min-height:100vh; padding:20px 40px; overflow-x:hidden; touch-action:pan-y; display:flex; flex-direction:column; }
+        .container { width:100%; max-width:1600px; margin:0 auto; display:flex; flex-direction:column; flex:1; }
+        h1 { color:white; text-align:center; font-size:3rem; margin-bottom:75px; margin-top:55px; font-weight:600; }
+        .subtitle { color:rgba(255,255,255,0.6); font-size:1.2rem; font-weight:400; }
+        .game-wrapper { display:flex; justify-content:center; align-items:center; gap:30px; flex:1; margin-top:-80px; }
+        .row-buttons { display:flex; flex-direction:column; gap:25px; }
+        .row-label { width:120px; height:100px; border:none; border-radius:15px; color:white; font-size:1.8rem; font-weight:700; display:flex; align-items:center; justify-content:center; }
+        .rows-section { display:flex; flex-direction:column; gap:25px; }
+        .answer-row { display:flex; gap:20px; }
+        .answer-slot { width:95px; height:100px; background:rgba(30,35,60,0.5); border-radius:12px; display:flex; align-items:center; justify-content:center; font-family:'Klee One',cursive; font-size:2.8rem; font-weight:600; position:relative; transition:all 0.3s ease; }
+        .answer-slot.empty-spacer { background:transparent; border:none; pointer-events:none; }
+        .answer-slot.drag-over { border-bottom-width:5px; }
+        .answer-slot.correct::after { content:'✓'; position:absolute; bottom:-32px; font-size:1.5rem; color:white; }
+        .answer-slot.wrong { animation:shake 0.5s ease; border-bottom-color:#ff4444; }
+        .options-panel { width:420px; background:rgba(30,35,60,0.4); border-radius:20px; padding:25px 30px; display:flex; align-items:center; justify-content:center; }
+        .options-area { display:grid; grid-template-columns:repeat(5,1fr); gap:18px; justify-items:center; align-items:center; }
+        .option-char { font-family:'Klee One',cursive; font-size:3.5rem; font-weight:600; cursor:grab; transition:transform 0.1s ease,opacity 0.3s ease; touch-action:none; user-select:none; }
+        .option-char.dragging { opacity:0.7; transform:scale(1.3); }
+        .option-char.placed { opacity:0; pointer-events:none; transform:scale(0.5); }
+        .option-char.wrong-bounce { animation:bounce-back 0.5s ease; }
+        .drag-clone { position:fixed; pointer-events:none; z-index:10000; font-family:'Klee One',cursive; font-size:3.5rem; font-weight:600; opacity:0.9; transform:scale(1.3); }
+        .right-section { display:flex; flex-direction:column; align-items:center; }
+        .panel-wrapper { display:flex; width:100%; flex:1; }
+        .reset-btn-wrapper { display:flex; justify-content:center; margin-top:20px; }
+        .reset-btn { padding:8px 20px; background:rgba(255,255,255,0.08); border:2px solid rgba(255,255,255,0.2); border-radius:8px; color:white; font-size:0.85rem; cursor:pointer; font-family:inherit; }
+        .fireworks-container { position:fixed; top:0; left:0; width:100vw; height:100vh; pointer-events:none; z-index:9999; opacity:0; transition:opacity 0.3s ease; }
+        .fireworks-container.active { opacity:1; }
+        .firework { position:absolute; width:8px; height:8px; border-radius:50%; animation:firework-explode 1.2s ease-out forwards; }
+        @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-10px)} 75%{transform:translateX(10px)} }
+        @keyframes bounce-back { 0%{transform:scale(1)} 50%{transform:scale(1.2)} 100%{transform:scale(1)} }
+        @keyframes firework-explode { 0%{transform:translate(0,0);opacity:1} 100%{transform:translate(var(--tx),var(--ty));opacity:0} }
+
+        .option-char[data-char='あ']{color:#ff6b6b} .option-char[data-char='い']{color:#4ecdc4} .option-char[data-char='う']{color:#ffe66d} .option-char[data-char='え']{color:#a8e6cf} .option-char[data-char='お']{color:#ff8b94} .option-char[data-char='か']{color:#c77dff} .option-char[data-char='き']{color:#51cf66} .option-char[data-char='く']{color:#ff922b} .option-char[data-char='け']{color:#74c0fc} .option-char[data-char='こ']{color:#ffd43b}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>히라가나 배열하기 <span class="subtitle">(50음도순)</span></h1>
+        <div class="game-wrapper">
+            <div class="row-buttons">
+                <div class="row-label" style="background:linear-gradient(135deg,#ff6b9d,#ff4581);box-shadow:0 4px 15px rgba(255,107,157,0.4)">A행</div>
+                <div class="row-label" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);box-shadow:0 4px 15px rgba(139,92,246,0.4)">Ka행</div>
+            </div>
+            <div class="rows-section">
+                <div class="answer-row">
+                    <div class="answer-slot" data-row="a" data-index="0" style="border-bottom:3px solid #ff6b9d;color:#ff6b9d"></div>
+                    <div class="answer-slot" data-row="a" data-index="1" style="border-bottom:3px solid #ff6b9d;color:#ff6b9d"></div>
+                    <div class="answer-slot" data-row="a" data-index="2" style="border-bottom:3px solid #ff6b9d;color:#ff6b9d"></div>
+                    <div class="answer-slot" data-row="a" data-index="3" style="border-bottom:3px solid #ff6b9d;color:#ff6b9d"></div>
+                    <div class="answer-slot" data-row="a" data-index="4" style="border-bottom:3px solid #ff6b9d;color:#ff6b9d"></div>
+                </div>
+                <div class="answer-row">
+                    <div class="answer-slot" data-row="ka" data-index="0" style="border-bottom:3px solid #8b5cf6;color:#8b5cf6"></div>
+                    <div class="answer-slot" data-row="ka" data-index="1" style="border-bottom:3px solid #8b5cf6;color:#8b5cf6"></div>
+                    <div class="answer-slot" data-row="ka" data-index="2" style="border-bottom:3px solid #8b5cf6;color:#8b5cf6"></div>
+                    <div class="answer-slot" data-row="ka" data-index="3" style="border-bottom:3px solid #8b5cf6;color:#8b5cf6"></div>
+                    <div class="answer-slot" data-row="ka" data-index="4" style="border-bottom:3px solid #8b5cf6;color:#8b5cf6"></div>
+                </div>
+            </div>
+            <div class="right-section">
+                <div class="panel-wrapper">
+                    <div class="options-panel">
+                        <div class="options-area" id="optionsArea">
+                            <div class="option-char" draggable="true" data-char="あ" data-row="a">あ</div>
+                            <div class="option-char" draggable="true" data-char="い" data-row="a">い</div>
+                            <div class="option-char" draggable="true" data-char="う" data-row="a">う</div>
+                            <div class="option-char" draggable="true" data-char="え" data-row="a">え</div>
+                            <div class="option-char" draggable="true" data-char="お" data-row="a">お</div>
+                            <div class="option-char" draggable="true" data-char="か" data-row="ka">か</div>
+                            <div class="option-char" draggable="true" data-char="き" data-row="ka">き</div>
+                            <div class="option-char" draggable="true" data-char="く" data-row="ka">く</div>
+                            <div class="option-char" draggable="true" data-char="け" data-row="ka">け</div>
+                            <div class="option-char" draggable="true" data-char="こ" data-row="ka">こ</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="reset-btn-wrapper">
+                    <button class="reset-btn" onclick="resetGame()">다시 시작</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="fireworks-container" id="fireworksContainer"></div>
+    <script>
+        const correctOrder = {'a':['あ','い','う','え','お'],'ka':['か','き','く','け','こ']};
+        var currentAnswers = {'a':['','','','',''],'ka':['','','','','']};
+
+        const audioMap = {
+            'あ': '../audio/01_a.mp3', 'い': '../audio/02_i.mp3',
+            'う': '../audio/03_u.mp3', 'え': '../audio/04_e.mp3',
+            'お': '../audio/05_0.mp3', 'か': '../audio/06_ka.mp3',
+            'き': '../audio/07_ki.mp3', 'く': '../audio/08_ku.mp3',
+            'け': '../audio/09_ke.mp3', 'こ': '../audio/10_ko.mp3',
+            'さ': '../audio/11_sa.mp3', 'し': '../audio/12_shi.mp3',
+            'す': '../audio/13_su.mp3', 'せ': '../audio/14_se.mp3',
+            'そ': '../audio/15_so.mp3', 'た': '../audio/16_ta.mp3',
+            'ち': '../audio/17_chi.mp3', 'つ': '../audio/18_tsu.mp3',
+            'て': '../audio/19_te.mp3', 'と': '../audio/20_to.mp3',
+            'な': '../audio/21_na.mp3', 'に': '../audio/22_ni.mp3',
+            'ぬ': '../audio/23_nu.mp3', 'ね': '../audio/24_ne.mp3',
+            'の': '../audio/25_no.mp3', 'は': '../audio/26_ha.mp3',
+            'ひ': '../audio/27_hi.mp3', 'ふ': '../audio/28_fu.mp3',
+            'へ': '../audio/29_he.mp3', 'ほ': '../audio/30_ho.mp3',
+            'ま': '../audio/31_ma.mp3', 'み': '../audio/32_mi.mp3',
+            'む': '../audio/33_mu.mp3', 'め': '../audio/34_me.mp3',
+            'も': '../audio/35_mo.mp3', 'や': '../audio/36_ya.mp3',
+            'ゆ': '../audio/37_yu.mp3', 'よ': '../audio/38_yo.mp3',
+            'ら': '../audio/39_ra.mp3', 'り': '../audio/40_ri.mp3',
+            'る': '../audio/41_ru.mp3', 'れ': '../audio/42_re.mp3',
+            'ろ': '../audio/43_ro.mp3', 'わ': '../audio/44_wa.mp3',
+            'を': '../audio/45_wo.mp3', 'ん': '../audio/46_n.mp3'
+        };
+        let currentAudio = null;
+        function playHiraganaAudio(hiragana) {
+            const audioFile = audioMap[hiragana];
+            if (audioFile) {
+                if (currentAudio) { currentAudio.pause(); currentAudio.currentTime = 0; }
+                currentAudio = new Audio(audioFile);
+                currentAudio.play().catch(e => {});
+            }
+        }
+
+
+        function playCorrectSound() {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator(); const g = ctx.createGain();
+            osc.connect(g); g.connect(ctx.destination);
+            osc.frequency.value = 523.25; osc.type = 'sine';
+            g.gain.setValueAtTime(0.3, ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+            osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.2);
+        }
+        function playIncorrectSound() {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator(); const g = ctx.createGain();
+            osc.connect(g); g.connect(ctx.destination);
+            osc.frequency.value = 200; osc.type = 'sawtooth';
+            g.gain.setValueAtTime(0.2, ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+            osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.15);
+        }
+        function playCelebrationSound() {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+                const osc = ctx.createOscillator(); const g = ctx.createGain();
+                osc.connect(g); g.connect(ctx.destination);
+                osc.frequency.value = freq; osc.type = 'sine';
+                const t = ctx.currentTime + i * 0.15;
+                g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.01, t + 0.4);
+                osc.start(t); osc.stop(t + 0.4);
+            });
+        }
+        function shuffleChars() {
+            const area = document.getElementById('optionsArea');
+            const chars = Array.from(area.children);
+            for (let i = chars.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                area.insertBefore(chars[j], chars[i]);
+            }
+        }
+        var draggedElement = null, isDragging = false, currentTouchElement = null, dragClone = null;
+        function initDragAndDrop() {
+            document.querySelectorAll('.option-char').forEach(char => {
+                char.addEventListener('dragstart', function(e) {
+                    draggedElement = this; this.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                    playHiraganaAudio(this.getAttribute('data-char'));
+                });
+                char.addEventListener('dragend', function() { this.classList.remove('dragging'); });
+                char.addEventListener('touchstart', handleTouchStart, {passive: false});
+                char.addEventListener('touchmove', handleTouchMove, {passive: false});
+                char.addEventListener('touchend', handleTouchEnd, {passive: false});
+            });
+            document.querySelectorAll('.answer-slot').forEach(slot => {
+                slot.addEventListener('dragover', function(e) { e.preventDefault(); this.classList.add('drag-over'); });
+                slot.addEventListener('dragleave', function() { this.classList.remove('drag-over'); });
+                slot.addEventListener('drop', function(e) {
+                    e.preventDefault(); this.classList.remove('drag-over');
+                    if (draggedElement && !this.classList.contains('filled')) handleDrop(draggedElement, this);
+                });
+            });
+        }
+        function handleTouchStart(e) {
+            if (this.classList.contains('placed')) return;
+            e.preventDefault(); currentTouchElement = this; isDragging = false;
+            playHiraganaAudio(this.getAttribute('data-char'));
+        }
+        function handleTouchMove(e) {
+            if (!currentTouchElement) return; e.preventDefault();
+            if (!isDragging) {
+                isDragging = true; currentTouchElement.classList.add('dragging');
+                dragClone = document.createElement('div'); dragClone.className = 'drag-clone';
+                dragClone.textContent = currentTouchElement.textContent;
+                dragClone.style.color = window.getComputedStyle(currentTouchElement).color;
+                document.body.appendChild(dragClone);
+            }
+            if (dragClone) {
+                dragClone.style.left = (e.touches[0].clientX - 30) + 'px';
+                dragClone.style.top = (e.touches[0].clientY - 40) + 'px';
+            }
+        }
+        function handleTouchEnd(e) {
+            if (!currentTouchElement || !isDragging) { currentTouchElement = null; return; }
+            e.preventDefault(); currentTouchElement.classList.remove('dragging');
+            if (dragClone) { dragClone.remove(); dragClone = null; }
+            let dropTarget = document.elementFromPoint(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+            while (dropTarget && !dropTarget.classList.contains('answer-slot')) dropTarget = dropTarget.parentElement;
+            if (dropTarget && dropTarget.classList.contains('answer-slot') && !dropTarget.classList.contains('filled'))
+                handleDrop(currentTouchElement, dropTarget);
+            currentTouchElement = null; isDragging = false;
+        }
+        function handleDrop(charEl, slotEl) {
+            const char = charEl.getAttribute('data-char');
+            const charRow = charEl.getAttribute('data-row');
+            const slotRow = slotEl.getAttribute('data-row');
+            const index = parseInt(slotEl.getAttribute('data-index'));
+            if (charRow !== slotRow) {
+                playIncorrectSound(); slotEl.classList.add('wrong'); flyBack(charEl, slotEl);
+                if (navigator.vibrate) navigator.vibrate([50,50,50]);
+                setTimeout(() => { slotEl.classList.remove('wrong'); charEl.classList.remove('wrong-bounce'); }, 500);
+                return;
+            }
+            if (currentAnswers[slotRow][index] === '') {
+                currentAnswers[slotRow][index] = char; slotEl.textContent = char; slotEl.classList.add('filled');
+                if (char === correctOrder[slotRow][index]) {
+                    playCorrectSound(); slotEl.classList.add('correct'); charEl.classList.add('placed');
+                } else {
+                    playIncorrectSound(); slotEl.classList.add('wrong'); flyBack(charEl, slotEl);
+                    if (navigator.vibrate) navigator.vibrate([50,50,50]);
+                    setTimeout(() => {
+                        slotEl.textContent = ''; slotEl.classList.remove('filled','wrong');
+                        currentAnswers[slotRow][index] = ''; charEl.classList.remove('wrong-bounce');
+                    }, 500);
+                    return;
+                }
+                checkCompletion();
+            }
+        }
+        function createFireworks() {
+            const container = document.getElementById('fireworksContainer');
+            container.innerHTML = ''; container.classList.add('active');
+            const colors = ['#ff6b9d','#ff8c42','#c77dff','#ffbe0b','#ffd166','#4ecca3','#48dbfb'];
+            for (let f = 0; f < 12; f++) {
+                const x = Math.random()*window.innerWidth, y = Math.random()*window.innerHeight;
+                for (let i = 0; i < 35; i++) {
+                    const p = document.createElement('div'); p.className = 'firework';
+                    p.style.left = x+'px'; p.style.top = y+'px';
+                    p.style.backgroundColor = colors[Math.floor(Math.random()*colors.length)];
+                    const angle = Math.PI*2*i/35, vel = 80+Math.random()*150;
+                    p.style.setProperty('--tx', Math.cos(angle)*vel+'px');
+                    p.style.setProperty('--ty', Math.sin(angle)*vel+'px');
+                    p.style.animationDelay = (f*0.12)+'s';
+                    container.appendChild(p);
+                }
+            }
+            setTimeout(() => container.classList.remove('active'), 2500);
+        }
+        function checkCompletion() {
+            for (const row in currentAnswers)
+                for (let i = 0; i < currentAnswers[row].length; i++)
+                    if (currentAnswers[row][i] !== correctOrder[row][i]) return;
+            setTimeout(() => { playCelebrationSound(); createFireworks(); }, 500);
+        }
+        window.onload = function() { shuffleChars(); initDragAndDrop(); };
+
+        function resetGame() {
+            currentAnswers = {'a':['','','','',''],'ka':['','','','','']};
+            document.querySelectorAll('.answer-slot').forEach(s => { s.textContent=''; s.classList.remove('filled','correct','drag-over','wrong'); });
+            document.querySelectorAll('.option-char').forEach(c => c.classList.remove('placed','dragging','wrong-bounce'));
+            document.getElementById('fireworksContainer').classList.remove('active');
+            document.getElementById('fireworksContainer').innerHTML = '';
+            if (dragClone) { dragClone.remove(); dragClone = null; }
+            shuffleChars();
+        }
+    </script>
+<!-- [auto-fit] 프레임 크기에 맞춰 전체 화면을 비율 그대로 축소/확대 (스크롤바 없음) -->
+<style>
+    html, body { height:100%; overflow:hidden !important; }
+    body { padding:0 !important; min-height:0 !important; display:block !important; }
+    .container { position:absolute; left:0; top:0; width:1240px; max-width:none; padding:20px 50px 80px; transform-origin:0 0; flex:none; }
+    .game-wrapper { margin-top:0 !important; }  /* 제목과 배열판 사이 간격 확보 */
+    h1 { margin-bottom:110px !important; }
+    /* 오른쪽 문자판을 왼쪽 배열칸과 위아래 라인 맞춤 (다시 시작 버튼은 정렬 계산에서 제외) */
+    .game-wrapper { align-items:stretch !important; }
+    .right-section { position:relative; align-self:stretch; justify-content:center; }
+    .panel-wrapper { flex:1; }
+    .options-panel { height:100%; padding-top:0 !important; padding-bottom:0 !important; }
+    .reset-btn-wrapper { position:absolute; top:100%; left:0; right:0; }
+</style>
+<script>
+(function () {
+    var DESIGN_W = 1240;
+    function fit() {
+        var c = document.querySelector('.container');
+        if (!c) return;
+        c.style.transform = 'none';
+        var w = Math.max(DESIGN_W, c.scrollWidth);
+        var h = Math.max(c.offsetHeight, c.scrollHeight);
+        var s = Math.min(window.innerWidth / w, window.innerHeight / h);
+        var x = (window.innerWidth - w * s) / 2;
+        var y = (window.innerHeight - h * s) / 2;
+        c.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+    }
+    window.addEventListener('resize', fit);
+    window.addEventListener('load', fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    fit();
+})();
+</script>
+
+<!-- [fullscreen] 오른쪽 아래 크게 보기 버튼 (Genially 스타일 대각선 화살표) (전체 화면이 막혀 있으면 새 탭으로 열기) -->
+<style>
+    .fs-btn { position:fixed; right:12px; bottom:12px; z-index:10001; width:40px; height:40px; border:none; border-radius:50%;
+              background:rgba(90,90,90,0.75); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center;
+              box-shadow:0 2px 6px rgba(0,0,0,0.3); transition:background 0.2s, transform 0.2s; }
+    .fs-btn:hover { background:rgba(60,60,60,0.9); transform:scale(1.08); }
+    .fs-btn svg { width:20px; height:20px; }
+</style>
+<button class="fs-btn" id="fsBtn" type="button" title="크게 보기" aria-label="크게 보기"></button>
+<script>
+(function () {
+    var btn = document.getElementById('fsBtn');
+    var ICON_EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>';
+    var ICON_SHRINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11h-6V5M13 11l7-7M5 13h6v6M11 13l-7 7"/></svg>';
+    var root = document.documentElement;
+    function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+    function update() {
+        var full = isFull();
+        btn.innerHTML = full ? ICON_SHRINK : ICON_EXPAND;
+        btn.title = full ? '원래 크기로' : '크게 보기';
+        btn.setAttribute('aria-label', btn.title);
+    }
+    function openNewTab() { window.open(location.href, '_blank'); }
+    btn.addEventListener('click', function () {
+        if (isFull()) {
+            (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+            return;
+        }
+        var req = root.requestFullscreen || root.webkitRequestFullscreen;
+        var enabled = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+        if (!req || !enabled) { openNewTab(); return; }
+        try {
+            var p = req.call(root);
+            if (p && p.catch) p.catch(openNewTab);
+        } catch (e) { openNewTab(); }
+    });
+    document.addEventListener('fullscreenchange', update);
+    document.addEventListener('webkitfullscreenchange', update);
+    update();
+})();
+</script>
+
+<!-- [fly-back] 잘못 놓으면 문자가 칸에서 튕겨 나와 원래 자리로 날아감 -->
+<script>
+function flyBack(charEl, slotEl) {
+    try {
+        var from = slotEl.getBoundingClientRect();
+        var to = charEl.getBoundingClientRect();
+        var s = charEl.offsetWidth ? to.width / charEl.offsetWidth : 1;
+        var cs = window.getComputedStyle(charEl);
+        var fx = from.left + from.width / 2, fy = from.top + from.height / 2;
+        var dx = to.left + to.width / 2 - fx, dy = to.top + to.height / 2 - fy;
+        slotEl.textContent = '';
+        var fly = document.createElement('div');
+        fly.textContent = charEl.textContent;
+        fly.style.cssText = 'position:fixed;left:' + fx + 'px;top:' + fy + 'px;z-index:10000;pointer-events:none;' +
+            'font-family:' + cs.fontFamily + ';font-weight:' + cs.fontWeight + ';color:' + cs.color + ';' +
+            'font-size:' + (parseFloat(cs.fontSize) * s) + 'px;line-height:1;transform:translate(-50%,-50%);';
+        document.body.appendChild(fly);
+        charEl.style.visibility = 'hidden';
+        var lift = -45 * s;
+        var anim = fly.animate([
+            { transform: 'translate(-50%,-50%) translate(0,0) scale(1) rotate(0deg)', easing: 'ease-out' },
+            { transform: 'translate(-50%,-50%) translate(0,' + lift + 'px) scale(1.25) rotate(-14deg)', offset: 0.3, easing: 'cubic-bezier(.4,0,.2,1)' },
+            { transform: 'translate(-50%,-50%) translate(' + dx + 'px,' + dy + 'px) scale(1) rotate(0deg)' }
+        ], { duration: 700 });
+        var done = function () {
+            fly.remove();
+            charEl.style.visibility = '';
+            charEl.classList.remove('wrong-bounce'); void charEl.offsetWidth;
+            charEl.classList.add('wrong-bounce');
+            setTimeout(function () { charEl.classList.remove('wrong-bounce'); }, 500);
+        };
+        anim.onfinish = done; anim.oncancel = done;
+    } catch (e) {
+        charEl.style.visibility = '';
+        charEl.classList.add('wrong-bounce');
+    }
+}
+</script>
+
+<!-- [fast-audio] 페이지가 열릴 때 소리를 미리 메모리에 올려 두고, 누르는 즉시 재생 -->
+<script>
+(function () {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var ctx = AC ? new AC() : null;
+    var buffers = {}, fallback = {}, current = null;
+    var map = (typeof audioMap !== 'undefined') ? audioMap : {};
+    Object.keys(map).forEach(function (ch) {
+        var url = map[ch];
+        var el = new Audio(url); el.preload = 'auto'; try { el.load(); } catch (e) {}
+        fallback[ch] = el;
+        if (ctx && window.fetch) {
+            fetch(url).then(function (r) { return r.arrayBuffer(); })
+                .then(function (ab) { return new Promise(function (ok, ng) { ctx.decodeAudioData(ab, ok, ng); }); })
+                .then(function (buf) { buffers[ch] = buf; })
+                .catch(function () {});
+        }
+    });
+    function unlock() { if (ctx && ctx.state === 'suspended') ctx.resume(); }
+    ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(function (ev) {
+        document.addEventListener(ev, unlock, { capture: true, passive: true });
+    });
+    window.playHiraganaAudio = function (ch) {
+        if (current) { try { current.stop ? current.stop() : (current.pause(), current.currentTime = 0); } catch (e) {} current = null; }
+        if (ctx && buffers[ch]) {
+            unlock();
+            var src = ctx.createBufferSource();
+            src.buffer = buffers[ch]; src.connect(ctx.destination); src.start(0);
+            current = src; return;
+        }
+        var el = fallback[ch];
+        if (el) { try { el.currentTime = 0; } catch (e) {} el.play().catch(function () {}); current = el; }
+    };
+})();
+</script>
+
+<!-- [bounce-preview] 튕겨 나가기 강도 비교용 (미리보기 전용) -->
+<style>
+    .bp-bar { position:fixed; top:10px; left:10px; z-index:10002; display:flex; gap:6px; align-items:center; flex-wrap:wrap;
+              background:rgba(255,255,255,0.08); padding:6px 8px; border-radius:12px; font:13px -apple-system,'Segoe UI',sans-serif; color:#fff; }
+    .bp-bar button { border:none; border-radius:8px; padding:6px 10px; background:rgba(255,255,255,0.12); color:#fff; cursor:pointer; font:inherit; }
+    .bp-bar button.on { background:#ff6b9d; font-weight:700; }
+    .bp-hint { opacity:0.7; margin-left:4px; }
+    .answer-slot.hit { animation:bp-hit 0.42s ease !important; }
+    @keyframes bp-hit {
+        0%{transform:translateX(0);background:rgba(255,68,68,0.55)} 20%{transform:translateX(-14px) rotate(-3deg)}
+        40%{transform:translateX(12px) rotate(3deg)} 60%{transform:translateX(-8px) rotate(-2deg)}
+        80%{transform:translateX(4px)} 100%{transform:translateX(0);background:rgba(30,35,60,0.5)} }
+</style>
+<div class="bp-bar">
+    <button type="button" data-m="0">① 지금</button>
+    <button type="button" data-m="1">② 강하게</button>
+    <button type="button" data-m="2">③ 아주 강하게</button>
+    <span class="bp-hint">고른 뒤 일부러 틀린 칸에 놓아 보세요</span>
+</div>
+<script>
+(function () {
+    var MODE = 1;
+    var orig = window.flyBack;
+    var btns = document.querySelectorAll('.bp-bar button');
+    function mark() { btns.forEach(function (b) { b.classList.toggle('on', +b.dataset.m === MODE); }); }
+    btns.forEach(function (b) { b.addEventListener('click', function () { MODE = +b.dataset.m; mark(); }); });
+    mark();
+
+    function boing() {
+        try {
+            var C = window.AudioContext || window.webkitAudioContext, ctx = new C();
+            var o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = 'triangle'; o.connect(g); g.connect(ctx.destination);
+            o.frequency.setValueAtTime(700, ctx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.28);
+            g.gain.setValueAtTime(0.25, ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+            o.start(); o.stop(ctx.currentTime + 0.3);
+        } catch (e) {}
+    }
+    function burst(x, y, s, color) {
+        for (var i = 0; i < 10; i++) {
+            var p = document.createElement('div');
+            var a = Math.PI * 2 * i / 10 + Math.random() * 0.4, d = (60 + Math.random() * 40) * s;
+            p.textContent = i % 2 ? '✦' : '•';
+            p.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;z-index:10000;pointer-events:none;color:' + color +
+                ';font-size:' + (18 * s + 6) + 'px;transform:translate(-50%,-50%)';
+            document.body.appendChild(p);
+            var an = p.animate([
+                { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
+                { transform: 'translate(calc(-50% + ' + (Math.cos(a) * d) + 'px), calc(-50% + ' + (Math.sin(a) * d) + 'px)) scale(0.3)', opacity: 0 }
+            ], { duration: 500, easing: 'cubic-bezier(.2,.8,.3,1)' });
+            an.onfinish = (function (el) { return function () { el.remove(); }; })(p);
+        }
+    }
+    function shakeScreen() {
+        document.body.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-6px,3px)' }, { transform: 'translate(5px,-4px)' },
+                               { transform: 'translate(-3px,2px)' }, { transform: 'translate(0,0)' }], { duration: 260 });
+    }
+
+    window.flyBack = function (charEl, slotEl) {
+        if (MODE === 0 || !orig) return orig && orig(charEl, slotEl);
+        try {
+            var from = slotEl.getBoundingClientRect(), to = charEl.getBoundingClientRect();
+            var s = charEl.offsetWidth ? to.width / charEl.offsetWidth : 1;
+            var cs = getComputedStyle(charEl);
+            var fx = from.left + from.width / 2, fy = from.top + from.height / 2;
+            var tx = to.left + to.width / 2, ty = to.top + to.height / 2;
+            slotEl.textContent = '';
+            slotEl.classList.remove('hit'); void slotEl.offsetWidth; slotEl.classList.add('hit');
+            setTimeout(function () { slotEl.classList.remove('hit'); }, 450);
+            if (MODE === 2) { boing(); burst(fx, fy, s, cs.color); shakeScreen(); }
+
+            var fly = document.createElement('div');
+            fly.textContent = charEl.textContent;
+            fly.style.cssText = 'position:fixed;left:0;top:0;z-index:10001;pointer-events:none;line-height:1;' +
+                'font-family:' + cs.fontFamily + ';font-weight:' + cs.fontWeight + ';color:' + cs.color + ';' +
+                'font-size:' + (parseFloat(cs.fontSize) * s) + 'px;text-shadow:0 6px 14px rgba(0,0,0,0.45);';
+            document.body.appendChild(fly);
+            charEl.style.visibility = 'hidden';
+
+            // 1단계: 칸에서 크게 튕겨 오름 -> 2단계: 포물선으로 날아감
+            var ceil = from.top - 75 * s;  /* 제목 아래로만 날도록 높이 제한 */
+            var lift = 85 * s, peak = Math.max(Math.min(fy - lift, ty) - 45 * s, ceil);
+            var popX = fx + (tx > fx ? -18 : 18) * s, popY = Math.max(fy - lift, ceil + 10 * s);
+            var spin = MODE === 2 ? 360 : 0, tilt = tx > fx ? -25 : 25;
+            var frames = [], N = 14;
+            function f(x, y, sc, r, off) {
+                frames.push({ transform: 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%) scale(' + sc + ') rotate(' + r + 'deg)', offset: off });
+            }
+            f(fx, fy, 1, 0, 0);
+            f(popX, popY, 1.5, tilt, 0.2);
+            var cx = (popX + tx) / 2;
+            for (var i = 1; i <= N; i++) {
+                var t = i / N, e = 1 - Math.pow(1 - t, 1.6), u = 1 - e;
+                var x = u * u * popX + 2 * u * e * cx + e * e * tx;
+                var y = u * u * popY + 2 * u * e * peak + e * e * ty;
+                f(x, y, 1.5 - 0.5 * e, tilt * (1 - e) + spin * e, 0.2 + 0.8 * t);
+            }
+            var anim = fly.animate(frames, { duration: MODE === 2 ? 900 : 820, easing: 'linear' });
+            var done = function () {
+                fly.remove();
+                charEl.style.visibility = '';
+                // 착지: 고무공처럼 두 번 통통
+                charEl.animate([
+                    { transform: 'translateY(0) scale(1.3,0.7)' },
+                    { transform: 'translateY(-34px) scale(0.9,1.15)', offset: 0.35 },
+                    { transform: 'translateY(0) scale(1.15,0.85)', offset: 0.6 },
+                    { transform: 'translateY(-12px) scale(0.97,1.04)', offset: 0.8 },
+                    { transform: 'translateY(0) scale(1,1)' }
+                ], { duration: 480, easing: 'ease-out' });
+            };
+            anim.onfinish = done; anim.oncancel = done;
+        } catch (e) { charEl.style.visibility = ''; }
+    };
+})();
+</script>
+
+</body>
+</html>
