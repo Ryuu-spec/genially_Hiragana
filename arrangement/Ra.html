@@ -346,41 +346,66 @@
 })();
 </script>
 
-<!-- [fly-back] 잘못 놓으면 문자가 칸에서 튕겨 나와 원래 자리로 날아감 -->
+<!-- [fly-back] 잘못 놓으면: 칸이 빨갛게 번쩍이며 흔들리고, 글자가 크게 튕겨 올라 곡선으로 날아가 제자리에 통통 착지 (전체 약 1초) -->
+<style>
+    .answer-slot.hit { animation:fb-hit 0.4s ease !important; }
+    @keyframes fb-hit {
+        0%{transform:translateX(0);background:rgba(255,68,68,0.55)} 20%{transform:translateX(-14px) rotate(-3deg)}
+        40%{transform:translateX(12px) rotate(3deg)} 60%{transform:translateX(-8px) rotate(-2deg)}
+        80%{transform:translateX(4px)} 100%{transform:translateX(0);background:rgba(30,35,60,0.5)} }
+</style>
 <script>
 function flyBack(charEl, slotEl) {
     try {
-        var from = slotEl.getBoundingClientRect();
-        var to = charEl.getBoundingClientRect();
+        var from = slotEl.getBoundingClientRect(), to = charEl.getBoundingClientRect();
         var s = charEl.offsetWidth ? to.width / charEl.offsetWidth : 1;
         var cs = window.getComputedStyle(charEl);
         var fx = from.left + from.width / 2, fy = from.top + from.height / 2;
-        var dx = to.left + to.width / 2 - fx, dy = to.top + to.height / 2 - fy;
+        var tx = to.left + to.width / 2, ty = to.top + to.height / 2;
         slotEl.textContent = '';
+        slotEl.classList.remove('hit'); void slotEl.offsetWidth; slotEl.classList.add('hit');
+        setTimeout(function () { slotEl.classList.remove('hit'); }, 420);
+
         var fly = document.createElement('div');
         fly.textContent = charEl.textContent;
-        fly.style.cssText = 'position:fixed;left:' + fx + 'px;top:' + fy + 'px;z-index:10000;pointer-events:none;' +
+        fly.style.cssText = 'position:fixed;left:0;top:0;z-index:10001;pointer-events:none;line-height:1;' +
             'font-family:' + cs.fontFamily + ';font-weight:' + cs.fontWeight + ';color:' + cs.color + ';' +
-            'font-size:' + (parseFloat(cs.fontSize) * s) + 'px;line-height:1;transform:translate(-50%,-50%);';
+            'font-size:' + (parseFloat(cs.fontSize) * s) + 'px;text-shadow:0 6px 14px rgba(0,0,0,0.45);';
         document.body.appendChild(fly);
         charEl.style.visibility = 'hidden';
-        var lift = -45 * s;
-        var anim = fly.animate([
-            { transform: 'translate(-50%,-50%) translate(0,0) scale(1) rotate(0deg)', easing: 'ease-out' },
-            { transform: 'translate(-50%,-50%) translate(0,' + lift + 'px) scale(1.25) rotate(-14deg)', offset: 0.3, easing: 'cubic-bezier(.4,0,.2,1)' },
-            { transform: 'translate(-50%,-50%) translate(' + dx + 'px,' + dy + 'px) scale(1) rotate(0deg)' }
-        ], { duration: 700 });
+
+        // 1단계: 칸에서 크게 튕겨 오름 -> 2단계: 제목 아래로 곡선을 그리며 날아감
+        var ceil = from.top - 75 * s;
+        var lift = 85 * s, peak = Math.max(Math.min(fy - lift, ty) - 45 * s, ceil);
+        var popX = fx + (tx > fx ? -18 : 18) * s, popY = Math.max(fy - lift, ceil + 10 * s);
+        var tilt = tx > fx ? -25 : 25;
+        var frames = [], N = 12, cx = (popX + tx) / 2;
+        function f(x, y, sc, r, off) {
+            frames.push({ transform: 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%) scale(' + sc + ') rotate(' + r + 'deg)', offset: off });
+        }
+        f(fx, fy, 1, 0, 0);
+        f(popX, popY, 1.5, tilt, 0.22);
+        for (var i = 1; i <= N; i++) {
+            var t = i / N, e = 1 - Math.pow(1 - t, 1.6), u = 1 - e;
+            f(u * u * popX + 2 * u * e * cx + e * e * tx,
+              u * u * popY + 2 * u * e * peak + e * e * ty,
+              1.5 - 0.5 * e, tilt * (1 - e), 0.22 + 0.78 * t);
+        }
+        var anim = fly.animate(frames, { duration: 650, easing: 'linear' });
         var done = function () {
             fly.remove();
             charEl.style.visibility = '';
-            charEl.classList.remove('wrong-bounce'); void charEl.offsetWidth;
-            charEl.classList.add('wrong-bounce');
-            setTimeout(function () { charEl.classList.remove('wrong-bounce'); }, 500);
+            // 착지: 통통 (한 번 반)
+            charEl.animate([
+                { transform: 'translateY(0) scale(1.3,0.7)' },
+                { transform: 'translateY(-26px) scale(0.92,1.12)', offset: 0.4 },
+                { transform: 'translateY(0) scale(1.1,0.9)', offset: 0.72 },
+                { transform: 'translateY(0) scale(1,1)' }
+            ], { duration: 350, easing: 'ease-out' });
         };
         anim.onfinish = done; anim.oncancel = done;
     } catch (e) {
         charEl.style.visibility = '';
-        charEl.classList.add('wrong-bounce');
     }
 }
 </script>
