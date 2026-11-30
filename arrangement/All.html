@@ -895,21 +895,13 @@ function flyBack(charEl, slotEl) {
 }
 </script>
 
-<!-- [hooks] 카드가 나타나거나 누를 때 소리, 틀린 칸에 놓으면 카드 자리로 튕겨 돌아감 -->
+<!-- [hooks] 글자를 누를 때만 소리 (탭·끌기 시작 모두), 틀린 칸에 놓으면 카드 자리로 튕겨 돌아감 -->
 <script>
 (function () {
-    var _show = showNextCard;
-    showNextCard = function () {
-        _show.apply(this, arguments);
-        var c = document.querySelector('#cardArea .char-item');
+    document.getElementById('cardArea').addEventListener('pointerdown', function (e) {
+        var c = e.target.closest ? e.target.closest('.char-item') : null;
         if (c) playHiraganaAudio(c.dataset.char);
-    };
-    var _click = handleCardClick;
-    handleCardClick = function (e) {
-        var c = e.currentTarget;
-        if (c && c !== selectedCard) playHiraganaAudio(c.dataset.char);
-        return _click.apply(this, arguments);
-    };
+    });
     var _place = attemptPlace;
     attemptPlace = function (source, targetCell) {
         var wrong = source.dataset.char !== targetCell.dataset.correct;
