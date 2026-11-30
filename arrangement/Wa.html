@@ -221,7 +221,7 @@
             const slotRow = slotEl.getAttribute('data-row');
             const index = parseInt(slotEl.getAttribute('data-index'));
             if (charRow !== slotRow) {
-                playIncorrectSound(); slotEl.classList.add('wrong'); charEl.classList.add('wrong-bounce');
+                playIncorrectSound(); slotEl.classList.add('wrong'); flyBack(charEl, slotEl);
                 if (navigator.vibrate) navigator.vibrate([50,50,50]);
                 setTimeout(() => { slotEl.classList.remove('wrong'); charEl.classList.remove('wrong-bounce'); }, 500);
                 return;
@@ -231,7 +231,7 @@
                 if (char === correctOrder[slotRow][index]) {
                     playCorrectSound(); slotEl.classList.add('correct'); charEl.classList.add('placed');
                 } else {
-                    playIncorrectSound(); slotEl.classList.add('wrong'); charEl.classList.add('wrong-bounce');
+                    playIncorrectSound(); slotEl.classList.add('wrong'); flyBack(charEl, slotEl);
                     if (navigator.vibrate) navigator.vibrate([50,50,50]);
                     setTimeout(() => {
                         slotEl.textContent = ''; slotEl.classList.remove('filled','wrong');
@@ -354,6 +354,45 @@
     document.addEventListener('webkitfullscreenchange', update);
     update();
 })();
+</script>
+
+<!-- [fly-back] 잘못 놓으면 문자가 칸에서 튕겨 나와 원래 자리로 날아감 -->
+<script>
+function flyBack(charEl, slotEl) {
+    try {
+        var from = slotEl.getBoundingClientRect();
+        var to = charEl.getBoundingClientRect();
+        var s = charEl.offsetWidth ? to.width / charEl.offsetWidth : 1;
+        var cs = window.getComputedStyle(charEl);
+        var fx = from.left + from.width / 2, fy = from.top + from.height / 2;
+        var dx = to.left + to.width / 2 - fx, dy = to.top + to.height / 2 - fy;
+        slotEl.textContent = '';
+        var fly = document.createElement('div');
+        fly.textContent = charEl.textContent;
+        fly.style.cssText = 'position:fixed;left:' + fx + 'px;top:' + fy + 'px;z-index:10000;pointer-events:none;' +
+            'font-family:' + cs.fontFamily + ';font-weight:' + cs.fontWeight + ';color:' + cs.color + ';' +
+            'font-size:' + (parseFloat(cs.fontSize) * s) + 'px;line-height:1;transform:translate(-50%,-50%);';
+        document.body.appendChild(fly);
+        charEl.style.visibility = 'hidden';
+        var lift = -45 * s;
+        var anim = fly.animate([
+            { transform: 'translate(-50%,-50%) translate(0,0) scale(1) rotate(0deg)', easing: 'ease-out' },
+            { transform: 'translate(-50%,-50%) translate(0,' + lift + 'px) scale(1.25) rotate(-14deg)', offset: 0.3, easing: 'cubic-bezier(.4,0,.2,1)' },
+            { transform: 'translate(-50%,-50%) translate(' + dx + 'px,' + dy + 'px) scale(1) rotate(0deg)' }
+        ], { duration: 700 });
+        var done = function () {
+            fly.remove();
+            charEl.style.visibility = '';
+            charEl.classList.remove('wrong-bounce'); void charEl.offsetWidth;
+            charEl.classList.add('wrong-bounce');
+            setTimeout(function () { charEl.classList.remove('wrong-bounce'); }, 500);
+        };
+        anim.onfinish = done; anim.oncancel = done;
+    } catch (e) {
+        charEl.style.visibility = '';
+        charEl.classList.add('wrong-bounce');
+    }
+}
 </script>
 
 </body>
